@@ -487,7 +487,7 @@ nav.tabs[hidden]{display:none}
   function updTiles(){var t0=today(),s=function(id,v){var e=$(id);if(e)e.textContent=v;};
     s("ts-akcije",docs.filter(function(d){return d.status!=="završeno";}).length+" otvorenih");
     var up=odb.sjednice.filter(function(x){return x.datum>=t0;});s("ts-sjednice",up.length?"sljedeća: "+dfmt(up[up.length-1].datum).slice(0,-5):"nema zakazane");
-    var mk=t0.slice(0,7);s("ts-kalendar","ovaj mjesec: "+(odb.termini.filter(function(t){return !t.sedmicno&&t.datum.slice(0,7)===mk;}).length+odb.sjednice.filter(function(x){return x.datum.slice(0,7)===mk;}).length));
+    var mk=t0.slice(0,7);s("ts-kalendar","ovaj mjesec: "+(odb.termini.filter(function(t){return t.godisnje?t.datum.slice(5,7)===mk.slice(5)&&t.datum.slice(0,7)<=mk:!t.sedmicno&&t.datum.slice(0,7)===mk;}).length+odb.sjednice.filter(function(x){return x.datum.slice(0,7)===mk;}).length));
     s("ts-arhiva",held().length+" sjednica");}
   function renderView(){updTiles();if(view==="sjednice")renderSj();else if(view==="kalendar")renderKal();else if(view==="arhiva")renderArh();}
   $("tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(b)setView(b.dataset.v);});
@@ -590,11 +590,14 @@ nav.tabs[hidden]{display:none}
   });
 
   /* ---- Kalendar (lista po mjesecima) ---- */
+  function yearOcc(t,from,to){var out=[],y0=+from.slice(0,4),y1=+to.slice(0,4),md=t.datum.slice(5);for(var y=y0;y<=y1;y++){var d=y+"-"+md;if(md==="02-29"&&!(y%4===0&&(y%100!==0||y%400===0)))d=y+"-02-28";if(d>=t.datum&&d>=from&&d<=to)out.push(d);}return out;}
   function renderKal(){
     var t0=today(),rec=odb.termini.filter(function(t){return t.sedmicno;}).sort(function(a,b){return (wd(a.datum)-wd(b.datum))||(a.vrijeme<b.vrijeme?-1:1);});
     var occ=[];if(calWeek&&calF!=="s"){var end=new Date();end.setDate(end.getDate()+56);rec.forEach(function(t){var d=dpart(t.datum<t0?t0:t.datum);while(wd(isoOf(d))!==wd(t.datum))d.setDate(d.getDate()+1);
       for(;d<=end;d.setDate(d.getDate()+7))occ.push({d:isoOf(d),v:t.vrijeme,n:t.naziv,m:t.mjesto,k:"a",id:t.id,w:1});});}
-    var it=odb.termini.filter(function(t){return !t.sedmicno;}).map(function(t){return {d:t.datum,v:t.vrijeme,n:t.naziv,m:t.mjesto,k:"a",id:t.id};}).concat(occ)
+    var yEnd=new Date();yEnd.setFullYear(yEnd.getFullYear()+1);var yTo=isoOf(yEnd),yFrom=calPast?"2000-01-01":t0;
+    odb.termini.filter(function(t){return t.godisnje&&!t.sedmicno;}).forEach(function(t){yearOcc(t,yFrom,yTo).forEach(function(d){occ.push({d:d,v:t.vrijeme,n:t.naziv,m:t.mjesto,k:"a",id:t.id,y:1});});});
+    var it=odb.termini.filter(function(t){return !t.sedmicno&&!t.godisnje;}).map(function(t){return {d:t.datum,v:t.vrijeme,n:t.naziv,m:t.mjesto,k:"a",id:t.id};}).concat(occ)
       .concat(odb.sjednice.map(function(s){return {d:s.datum,v:s.vrijeme,n:"Sjednica odbora",m:s.mjesto,k:"s",id:s.id};}))
       .filter(function(x){return (calF==="sve"||x.k===calF)&&(calPast||x.d>=t0);})
       .sort(function(a,b){return (a.d+a.v)<(b.d+b.v)?-1:1;});
@@ -637,9 +640,10 @@ nav.tabs[hidden]{display:none}
     '<div class="two" style="margin-top:.5rem"><label class="lbl">Datum<input type="date" id="te-d" value="'+(t?t.datum:"")+'"></label><label class="lbl">Vrijeme<input type="text" id="te-v" maxlength="20" value="'+esc(t?t.vrijeme:"")+'" placeholder="npr. 19:30"></label></div>'+
     '<label class="lbl" style="margin-top:.5rem">Mjesto / napomena<input type="text" id="te-m" maxlength="80" value="'+esc(t?t.mjesto:"")+'" placeholder="npr. divanhana"></label>'+
     '<label class="toggle"><input type="checkbox" id="te-w" '+(t&&t.sedmicno?"checked":"")+'> Ponavlja se svake sedmice (isti dan kao datum)</label>'+
+    '<label class="toggle"><input type="checkbox" id="te-y" '+(t&&t.godisnje?"checked":"")+'> Ponavlja se svake godine (isti datum)</label>'+
     '<div class="btns" style="margin-top:.7rem"><button class="btn" data-a="te-save">Spremi</button><button class="btn ghost" data-a="te-cancel">Odustani</button>'+(t?'<button class="btn danger" data-a="te-del">Obriši</button>':'')+'</div></div>';}
   $("v-kalendar").addEventListener("toggle",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-key");if(k)openRuns[k]=e.target.open;},true);
-  $("v-kalendar").addEventListener("change",function(e){if(e.target.id==="cal-past"){calPast=e.target.checked;renderKal();}if(e.target.id==="cal-week"){calWeek=e.target.checked;renderKal();}});
+  $("v-kalendar").addEventListener("change",function(e){if(e.target.id==="te-w"&&e.target.checked&&$("te-y"))$("te-y").checked=false;if(e.target.id==="te-y"&&e.target.checked&&$("te-w"))$("te-w").checked=false;if(e.target.id==="cal-past"){calPast=e.target.checked;renderKal();}if(e.target.id==="cal-week"){calWeek=e.target.checked;renderKal();}});
   $("v-kalendar").addEventListener("click",async function(e){var b=e.target.closest("button");if(!b)return;
     var f=b.getAttribute("data-f");if(f){calF=f;renderKal();return;}
     var k=b.getAttribute("data-k");if(k==="s"){sjSel=b.getAttribute("data-id");sjTab="dr";sjEdit=null;setView("sjednice");return;}
@@ -648,7 +652,7 @@ nav.tabs[hidden]{display:none}
     if(a==="te-new"){termEdit="new";renderKal();setTimeout(function(){var x=$("te-n");if(x)x.focus();},0);return;}
     if(a==="te-cancel"){termEdit=null;renderKal();return;}
     if(a==="te-save"){var n=$("te-n").value.trim(),d=$("te-d").value;if(!n||!d){alert("Upiši naziv i datum.");return;}
-      var ok=await act2("termin_save",{p_id:termEdit==="new"?null:termEdit,p_datum:d,p_vrijeme:$("te-v").value,p_naziv:n,p_mjesto:$("te-m").value,p_by:sess.name,p_sedmicno:$("te-w").checked});if(ok){termEdit=null;renderKal();}return;}
+      var ok=await act2("termin_save",{p_id:termEdit==="new"?null:termEdit,p_datum:d,p_vrijeme:$("te-v").value,p_naziv:n,p_mjesto:$("te-m").value,p_by:sess.name,p_sedmicno:$("te-w").checked,p_godisnje:!!($("te-y")&&$("te-y").checked)});if(ok){termEdit=null;renderKal();}return;}
     if(a==="te-del"){if(!confirm("Obrisati ovaj termin?"))return;var id=termEdit;termEdit=null;await act2("termin_delete",{p_id:id,p_by:sess.name});return;}
   });
 
