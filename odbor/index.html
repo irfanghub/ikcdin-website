@@ -155,6 +155,11 @@ ol.dr{margin:1rem 0 0;padding-left:1.5rem}ol.dr li{padding:.55rem 0;border-botto
 .date.tod{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .ev{flex:1;background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--gold);border-radius:6px;padding:.45rem .8rem;display:grid}
 .ev.s{border-left-color:var(--green)}
+.ev.z{background:transparent;border:1px dashed var(--rule);border-radius:6px}
+.ev.z .t{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#A32D2D}
+.ev.z .t::before{content:"\2691";font-style:normal;margin-right:.35rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ev.z .t{color:#F09595}}
+:root[data-theme="dark"] .ev.z .t{color:#F09595}
 details.blk{border:1px solid var(--rule);border-radius:6px;background:var(--paper);margin-top:.8rem}
 details.blk summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.75rem 1rem}
 details.blk summary::-webkit-details-marker{display:none}
@@ -596,7 +601,7 @@ nav.tabs[hidden]{display:none}
     var occ=[];if(calWeek&&calF!=="s"){var end=new Date();end.setDate(end.getDate()+56);rec.forEach(function(t){var d=dpart(t.datum<t0?t0:t.datum);while(wd(isoOf(d))!==wd(t.datum))d.setDate(d.getDate()+1);
       for(;d<=end;d.setDate(d.getDate()+7))occ.push({d:isoOf(d),v:t.vrijeme,n:t.naziv,m:t.mjesto,k:"a",id:t.id,w:1});});}
     var yEnd=new Date();yEnd.setFullYear(yEnd.getFullYear()+1);var yTo=isoOf(yEnd),yFrom=calPast?"2000-01-01":t0;
-    odb.termini.filter(function(t){return t.godisnje&&!t.sedmicno;}).forEach(function(t){yearOcc(t,yFrom,yTo).forEach(function(d){occ.push({d:d,v:t.vrijeme,n:t.naziv,m:t.mjesto,k:"a",id:t.id,y:1});});});
+    odb.termini.filter(function(t){return t.godisnje&&!t.sedmicno;}).forEach(function(t){yearOcc(t,yFrom,yTo).forEach(function(d){occ.push({d:d,v:t.vrijeme,n:t.naziv,m:t.mjesto,k:"a",id:t.id,y:1,z:t.mjesto==="Značajni datumi za Bošnjake"});});});
     var it=odb.termini.filter(function(t){return !t.sedmicno&&!t.godisnje;}).map(function(t){return {d:t.datum,v:t.vrijeme,n:t.naziv,m:t.mjesto,k:"a",id:t.id};}).concat(occ)
       .concat(odb.sjednice.map(function(s){return {d:s.datum,v:s.vrijeme,n:"Sjednica odbora",m:s.mjesto,k:"s",id:s.id};}))
       .filter(function(x){return (calF==="sve"||x.k===calF)&&(calPast||x.d>=t0);})
@@ -631,7 +636,7 @@ nav.tabs[hidden]{display:none}
       var d=dpart(x.d),dateH='<span class="date'+(x.d===t0?" tod":"")+'"><b>'+d.getDate()+'</b>'+d.toLocaleDateString("bs-BA",{weekday:"short"})+'</span>';
       if(x.k==="s"){var sj=sjById(x.id),nt=sj&&sj.tacke?sj.tacke.length:0;
         h+='<button class="cal-day" data-k="s" data-id="'+x.id+'">'+dateH+'<span class="sjA"><span class="sjk">Sjednica odbora<span class="cnt">'+zaDana(x.d)+'</span></span><span class="sjt">'+esc([x.v,x.m].filter(Boolean).join(" · "))+'</span><span class="sjf"><span>'+(nt?nt+(nt===1?" tačka":nt<5?" tačke":" tačaka")+" na dnevnom redu":"Dnevni red još prazan")+'</span><span>Dnevni red →</span></span>'+inRec(x)+'</span></button>';return;}
-      h+='<button class="cal-day" data-k="'+x.k+'" data-id="'+x.id+'">'+dateH+'<span class="ev '+x.k+'"><span class="t">'+esc(x.n)+'</span><span class="m">'+esc([x.v,x.m].filter(Boolean).join(" · "))+'</span>'+inRec(x)+'</span></button>';});
+      h+='<button class="cal-day" data-k="'+x.k+'" data-id="'+x.id+'">'+dateH+'<span class="ev '+x.k+(x.z?' z':'')+'"><span class="t">'+esc(x.n)+'</span><span class="m">'+esc([x.v,x.m].filter(Boolean).join(" · "))+'</span>'+inRec(x)+'</span></button>';});
     flush();
     if(!it.length)h+='<p class="empty">Nema termina.</p>';
     h+='<p class="stamp">Zeleno = sjednica odbora · zlatno = aktivnost u IKC DIN. Tapni aktivnost za izmjenu.</p>';
