@@ -665,13 +665,14 @@ nav.tabs[hidden]{display:none}
   });
 
   /* ---- Arhiva ---- */
+  function nxtSj(){var t=today(),f=odb.sjednice.filter(function(x){return x.datum>t;}).sort(function(a,b){return a.datum<b.datum?-1:1;})[0];return f?dfmt(f.datum):"sljedeća sjednica";}
   function renderArh(){
     var H=held(),blocks=[],done=docs.filter(function(d){return d.status==="završeno"&&d.done_at;});
     for(var i=0;i<H.length;i++){blocks.push({s:H[i],from:H[i].datum,to:i===0?null:H[i-1].datum});}
     var h='';
     blocks.forEach(function(b,i){
       var it=done.filter(function(d){var x=String(d.done_at).slice(0,10);return x>b.from&&(!b.to||x<=b.to);}).sort(function(a,c){return a.done_at<c.done_at?1:-1;});
-      h+='<details class="blk"'+(i===0?" open":"")+'><summary><span><span class="t">'+dfmt(b.from).slice(0,-5)+' → '+(b.to?dfmt(b.to):"danas")+'</span><span class="m">'+(b.to?"":"tekući period · ")+it.length+' završenih akcija</span></span><span class="pill">'+it.length+'</span></summary><div class="blk-body">'+
+      h+='<details class="blk"'+(i===0?" open":"")+'><summary><span><span class="t">'+dfmt(b.from).slice(0,-5)+' → '+(b.to?dfmt(b.to):nxtSj())+'</span><span class="m">'+(b.to?"":"tekući period · ")+it.length+' završenih akcija</span></span><span class="pill">'+it.length+'</span></summary><div class="blk-body">'+
         '<div class="links"><button data-s="'+b.s.id+'" data-t="dr">Dnevni red '+dfmt(b.from)+'</button><button data-s="'+b.s.id+'" data-t="zap">Zapisnik '+dfmt(b.from)+'</button></div>'+
         (it.map(function(a){return '<div class="it"><b>'+a.nr+'.</b> '+esc(a.akcija)+'<div class="stamp">'+esc(a.odgovoran)+' · završeno '+dfmt(a.done_at)+'</div></div>';}).join("")||'<div class="stamp">Nema završenih akcija u ovom periodu.</div>')+'</div></details>';});
     if(H.length){var pre=done.filter(function(d){return String(d.done_at).slice(0,10)<=H[H.length-1].datum;});
