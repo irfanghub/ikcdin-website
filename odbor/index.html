@@ -155,7 +155,9 @@ ol.dr{margin:1rem 0 0;padding-left:1.5rem}ol.dr li{padding:.55rem 0;border-botto
 .date.tod{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .ev{flex:1;background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--gold);border-radius:6px;padding:.45rem .8rem;display:grid}
 .ev.s{border-left-color:var(--green)}
-.ev.z{background:transparent;border:1px dashed var(--rule);border-radius:6px}
+.ev.z{--zs:#F3D3D0;--zs2:#E9C27A;border:5px solid transparent;border-radius:8px;padding:.4rem .75rem;background:linear-gradient(var(--paper),var(--paper)) padding-box,repeating-linear-gradient(135deg,var(--zs) 0 5px,transparent 5px 9px,var(--zs2) 9px 11px,transparent 11px 15px) border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ev.z{--zs:#5A2320;--zs2:#5C4A22}}
+:root[data-theme="dark"] .ev.z{--zs:#5A2320;--zs2:#5C4A22}
 .ev.z .t{font-family:Georgia,"Times New Roman",serif;font-style:italic;color:#A32D2D}
 .ev.z .t::before{content:"\2691";font-style:normal;margin-right:.35rem}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ev.z .t{color:#F09595}}
