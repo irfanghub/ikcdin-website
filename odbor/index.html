@@ -146,6 +146,9 @@ ol.dr{margin:1rem 0 0;padding-left:1.5rem}ol.dr li{padding:.55rem 0;border-botto
 .wrapchips{flex-wrap:wrap;margin-top:.4rem}
 .chip:disabled{cursor:default}
 .card textarea{margin-top:.5rem}
+ol.dr li.ted{display:block}
+ol.dr li.ted textarea{width:100%;box-sizing:border-box;min-height:7.5rem;font-size:1rem;line-height:1.45;margin:0 0 .5rem;resize:vertical}
+ol.dr li.ted .btns{display:flex;gap:.5rem}
 .saved{font-size:.8rem;color:var(--green);min-height:1em}
 .paperwrap{overflow-x:auto}.paper{background:#fff;color:#1B2620;border:1px solid var(--rule);padding:1.2rem;font-family:Arial,sans-serif;min-width:18rem}
 .mband{position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--green);color:var(--on-green);font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.6rem 1rem;border-radius:6px;margin:1.3rem 0 .6rem}
@@ -357,7 +360,7 @@ nav.tabs[hidden]{display:none}
     if(!sess||busy)return;
     try{var res=await rpc("akcije_list",{p_code:sess.code})||[];
       if(!res.length){var r=await rpc("akcije_login",{p_code:sess.code});if(!r){save(null);showLogin("Kod je promijenjen ili je pristup privremeno blokiran. Upiši kod iz WhatsApp grupe.");return;}}
-      docs=res.filter(function(d){return !d.deleted_at;});trash=res.filter(function(d){return !!d.deleted_at;});await loadOdbor();notice("");renderChips();updTiles();if(!editing)render();else renderTally();if(view!=="akcije"&&(force||!typing()))renderView();}
+      docs=res.filter(function(d){return !d.deleted_at;});trash=res.filter(function(d){return !!d.deleted_at;});await loadOdbor();notice("");renderChips();updTiles();if(!editing)render();else renderTally();if(view!=="akcije"&&(force||(!typing()&&tEd===null)))renderView();}
     catch(e){if(e.auth){save(null);showLogin("Kod je promijenjen. Upiši novi kod iz WhatsApp grupe.");}else notice("Nema veze sa serverom. Lista se osvježava automatski.");}
   }
   async function act(fn,args){
@@ -520,9 +523,9 @@ nav.tabs[hidden]{display:none}
     h+='<div class="sfilter tabs2">'+[["dr","Dnevni red"],["zap","Zapisnik"],["ak","Akcije"],["doc","Word"]].map(function(t){return '<button type="button" data-t="'+t[0]+'" aria-pressed="'+(sjTab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div>';
     var Lk=locked(s),T=s.tacke||[];
     if(sjTab==="dr"){
-      h+='<ol class="dr">'+T.map(function(t,i){return '<li><span class="tt">'+esc(t.t)+'</span>'+(Lk?'':'<span class="ctl"><button data-a="t-up" data-i="'+i+'" aria-label="Gore">↑</button><button data-a="t-down" data-i="'+i+'" aria-label="Dole">↓</button><button data-a="t-ren" data-i="'+i+'" aria-label="Preimenuj">✎</button><button data-a="t-del" data-i="'+i+'" aria-label="Obriši">✕</button></span>')+'</li>';}).join("")+'</ol>';
+      h+='<ol class="dr">'+T.map(function(t,i){if(!Lk&&tEd===i)return '<li class="ted"><textarea id="t-ed" maxlength="2000" aria-label="Tačka '+(i+1)+'">'+esc(t.t)+'</textarea><span class="btns"><button class="btn" data-a="t-ed-save" data-i="'+i+'">Spremi</button><button class="btn ghost" data-a="t-ed-cancel" data-i="'+i+'">Odustani</button></span></li>';return '<li><span class="tt">'+esc(t.t)+'</span>'+(Lk?'':'<span class="ctl"><button data-a="t-up" data-i="'+i+'" aria-label="Gore">↑</button><button data-a="t-down" data-i="'+i+'" aria-label="Dole">↓</button><button data-a="t-ren" data-i="'+i+'" aria-label="Preimenuj">✎</button><button data-a="t-del" data-i="'+i+'" aria-label="Obriši">✕</button></span>')+'</li>';}).join("")+'</ol>';
       if(!T.length)h+='<p class="m">Dnevni red je prazan.</p>';
-      if(!Lk)h+='<div class="addrow"><input type="text" id="t-new" maxlength="200" placeholder="Nova tačka dnevnog reda…"><button class="btn" data-a="t-add">Dodaj</button></div>';
+      if(!Lk)h+='<div class="addrow"><input type="text" id="t-new" maxlength="2000" placeholder="Nova tačka dnevnog reda…"><button class="btn" data-a="t-add">Dodaj</button></div>';
     } else if(sjTab==="zap"){
       if(s.datum>today())h+='<p class="note">Sjednica još nije održana. Zapisnik možete pisati i tokom same sjednice.</p>';
       h+='<div class="card"><div class="m">Prisutni'+(Lk?'':' (tapni za uključiti)')+'</div><div class="chips wrapchips">'+CLAN.concat((s.prisutni||[]).filter(function(p){return CLAN.indexOf(p)<0;})).map(function(p){return '<button class="chip" '+(Lk?"disabled ":"")+'data-a="pr" data-p="'+esc(p)+'" aria-pressed="'+((s.prisutni||[]).indexOf(p)>-1)+'">'+esc(p)+'</button>';}).join("")+'</div></div>';
@@ -582,7 +585,9 @@ nav.tabs[hidden]{display:none}
     var tk=function(op,idx,t){return act2("sjednica_tacka",{p_id:s.id,p_op:op,p_idx:idx,p_t:t,p_z:null,p_by:sess.name});};
     if(a==="t-add"){var v=$("t-new").value.trim();if(v)await tk("add",null,v);setTimeout(function(){var n=$("t-new");if(n)n.focus();},50);return;}
     if(a==="t-up"){await tk("up",i,null);return;} if(a==="t-down"){await tk("down",i,null);return;}
-    if(a==="t-ren"){var nv=prompt("Tačka "+(i+1)+":",s.tacke[i].t);if(nv&&nv.trim())await tk("set",i,nv);return;}
+    if(a==="t-ren"){tEd=i;renderSj();setTimeout(function(){var x=$("t-ed");if(x){x.style.height=Math.max(120,x.scrollHeight+4)+"px";x.focus();x.setSelectionRange(x.value.length,x.value.length);}},0);return;}
+    if(a==="t-ed-cancel"){tEd=null;renderSj();return;}
+    if(a==="t-ed-save"){var ev=$("t-ed").value;if(!ev.trim()){alert("Tačka ne može biti prazna.");return;}tEd=null;if(ev!==s.tacke[i].t)await tk("set",i,ev);else renderSj();return;}
     if(a==="t-del"){if(confirm("Obrisati tačku "+(i+1)+"?\n„"+s.tacke[i].t+"“"))await tk("del",i,null);return;}
     if(a==="pr"){var p=b.getAttribute("data-p"),P=(s.prisutni||[]).slice(),k=P.indexOf(p);if(k>-1)P.splice(k,1);else P.push(p);s.prisutni=P;b.setAttribute("aria-pressed",String(k<0));
       rpc("sjednica_prisutni",{p_code:sess.code,p_id:s.id,p_prisutni:P,p_by:sess.name}).then(loadOdbor).catch(function(){notice("Prisutni nisu spremljeni.");});return;}
@@ -664,6 +669,7 @@ nav.tabs[hidden]{display:none}
     if(a==="te-del"){if(!confirm("Obrisati ovaj termin?"))return;var id=termEdit;termEdit=null;await act2("termin_delete",{p_id:id,p_by:sess.name});return;}
   });
 
+  var tEd=null;
   /* ---- Arhiva ---- */
   function nxtSj(){var t=today(),f=odb.sjednice.filter(function(x){return x.datum>t;}).sort(function(a,b){return a.datum<b.datum?-1:1;})[0];return f?dfmt(f.datum):"sljedeća sjednica";}
   function renderArh(){
