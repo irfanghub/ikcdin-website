@@ -541,12 +541,12 @@ nav.tabs[hidden]{display:none}
       else if(s.datum<=today())h+='<div class="btns" style="margin-top:1rem"><button class="btn ghost" data-a="usvoji">Zapisnik usvojen na sjednici → zaključaj</button></div>';
       h+='<details class="add"><summary>Historija izmjena ('+(s.log||[]).length+')</summary><div class="addform">'+((s.log||[]).map(function(l){return '<div class="stamp">'+new Date(l.at).toLocaleString("bs-BA",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+' · <b>'+esc(l.by)+'</b> — '+esc(l.w)+'</div>';}).join("")||'<div class="stamp">Još nema izmjena.</div>')+'</div></details>';
     } else if(sjTab==="ak"){
-      var A=docs.filter(function(d){return d.sjednica_id===s.id;}).sort(function(a,b){return b.nr-a.nr;});
+      var A=docs.filter(function(d){return d.sjednica_id===s.id;}).sort(function(a,b){return a.nr-b.nr;});
       h+=akForm==="ak"?'<div class="edit" style="margin-top:1rem"><textarea id="ak-t" maxlength="400" placeholder="Šta treba uraditi?"></textarea>'+
         '<label class="lbl" style="margin-top:.5rem">Tačka dnevnog reda<select id="ak-tk"><option value="">— bez tačke —</option>'+T.map(function(t,i){return '<option value="'+i+'">'+(i+1)+'. '+esc(t.t)+'</option>';}).join("")+'</select></label>'+
         '<div class="two"><div id="ak-who"></div><input type="text" id="ak-r" maxlength="30" placeholder="Rok, npr. 15.11."></div><div class="btns"><button class="btn" data-a="ak-save" data-i="">Dodaj akciju</button><button class="btn ghost" data-a="ak-cancel">Odustani</button></div></div>'
         :'<div class="btns" style="margin-top:1rem"><button class="btn" data-a="ak-new2">+ Nova akcija iz ove sjednice</button></div>';
-      h+=A.length?'<ol class="list">'+A.map(function(a){return '<li class="row'+(a.status==="završeno"?" is-done":"")+'"><div class="nr">'+a.nr+'</div><div><p class="what">'+esc(a.akcija)+'</p><div class="meta"><span class="who">'+esc(a.odgovoran)+'</span><span>'+esc(a.status)+'</span>'+(a.tacka!=null&&T[a.tacka]?'<span>tačka '+(a.tacka+1)+'</span>':'')+'</div></div></li>';}).join("")+'</ol>':'<p class="empty">Još nema akcija iz ove sjednice.</p>';
+      h+=A.length?'<ol class="list">'+A.map(function(a,ai){return '<li class="row'+(a.status==="završeno"?" is-done":"")+'"><div class="nr">'+(ai+1)+'</div><div><p class="what">'+esc(a.akcija)+'</p><div class="meta"><span class="who">'+esc(a.odgovoran)+'</span><span>'+esc(a.status)+'</span>'+(a.tacka!=null&&T[a.tacka]?'<span>tačka '+(a.tacka+1)+'</span>':'')+'</div></div></li>';}).join("")+'</ol>':'<p class="empty">Još nema akcija iz ove sjednice.</p>';
     } else {
       if(!docKind)docKind=s.datum>today()?"dr":"zap";
       h+='<div class="sfilter tabs2" style="margin-top:.8rem">'+[["dr","Dnevni red"],["zap","Zapisnik"]].map(function(t){return '<button type="button" data-dk="'+t[0]+'" aria-pressed="'+(docKind===t[0])+'">'+t[1]+'</button>';}).join("")+'</div>'+
@@ -562,9 +562,12 @@ nav.tabs[hidden]{display:none}
       '<p style="text-align:center;font-size:18pt;font-weight:bold;color:'+G+';margin:0">'+(zap?"ZAPISNIK":"DNEVNI RED")+'</p><p style="text-align:center;font-size:10pt;margin:2px 0 12px">sa sjednice odbora</p>'+
       '<table style="width:100%;border-collapse:collapse"><tr><td '+tdh+'>Datum</td><td '+td+'>'+dfmt(s.datum)+', '+esc(s.vrijeme)+'</td></tr><tr><td '+tdh+'>Mjesto</td><td '+td+'>'+esc(s.mjesto)+'</td></tr>'+
       (zap?'<tr><td '+tdh+'>Prisutni</td><td '+td+'>'+esc((s.prisutni||[]).join(", ")||"—")+'</td></tr><tr><td '+tdh+'>Status</td><td '+td+'>'+(locked(s)?"Usvojen "+new Date(s.usvojen_at).toLocaleDateString("bs-BA"):"Nacrt")+'</td></tr>':'')+'</table>';
-    if(!zap)h+=bar("DNEVNI RED")+'<ol style="font-size:11pt">'+T.map(function(t){return '<li style="margin:3px 0">'+esc(t.t)+'</li>';}).join("")+'</ol>';
-    else T.forEach(function(t,i){h+=bar("TAČKA "+(i+1)+" — "+esc(t.t).toUpperCase())+'<p style="font-size:11pt;margin:0;white-space:pre-wrap">'+(esc(t.z)||"—")+'</p>';});
-    if(zap&&A.length)h+=bar("AKCIJE")+'<table style="width:100%;border-collapse:collapse"><tr><td '+tdh+'>Akcija</td><td '+tdh+'>Odgovoran</td><td '+tdh+'>Rok</td></tr>'+A.map(function(a){return '<tr><td '+td+'>'+a.nr+'. '+esc(a.akcija)+'</td><td '+td+'>'+esc(a.odgovoran)+'</td><td '+td+'>'+esc(a.rok)+'</td></tr>';}).join("")+'</table>';
+    if(!zap)h+=bar("DNEVNI RED")+'<ol style="font-size:11pt">'+T.map(function(t){return '<li style="margin:3px 0;white-space:pre-wrap">'+esc(t.t)+'</li>';}).join("")+'</ol>';
+    else T.forEach(function(t,i){var L=String(t.t||"").split("\n"),head=L.shift(),sub=L.join("\n").trim();
+      h+=bar("TAČKA "+(i+1)+" — "+esc(head).toUpperCase())
+       +(sub?'<p style="font-size:10pt;margin:0 0 4px;color:#4A5A50;white-space:pre-wrap">'+esc(sub)+'</p>':'')
+       +'<p style="font-size:11pt;margin:0;white-space:pre-wrap">'+(esc(t.z)||"—")+'</p>';});
+    if(zap&&A.length)h+=bar("AKCIJE")+'<table style="width:100%;border-collapse:collapse"><tr><td '+tdh+'>Akcija</td><td '+tdh+'>Odgovoran</td><td '+tdh+'>Rok</td></tr>'+A.map(function(a,ai){return '<tr><td '+td+'>'+(ai+1)+'. '+esc(a.akcija)+'</td><td '+td+'>'+esc(a.odgovoran)+'</td><td '+td+'>'+esc(a.rok)+'</td></tr>';}).join("")+'</table>';
     if(zap&&(s.amandmani||[]).length)h+=bar("AMANDMANI")+s.amandmani.map(function(a){return '<p style="font-size:10pt;margin:3px 0">'+esc(a.t)+' <i>('+esc(a.by)+', '+new Date(a.at).toLocaleDateString("bs-BA")+')</i></p>';}).join("");
     return h;}
   function docHtml(s,kind){var zk=kind?kind==="zap":s.datum<=today();return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+(zk?"Zapisnik":"Dnevni red")+' '+dfmt(s.datum)+'</title><style>body{font-family:Arial,sans-serif;color:#1B2620}@page{margin:2cm}</style></head><body>'+docBody(s,kind)+'</body></html>';}
