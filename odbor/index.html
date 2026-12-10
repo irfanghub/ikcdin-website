@@ -172,6 +172,7 @@ details.blk summary::-webkit-details-marker{display:none}
 details.blk summary>span:first-child{display:grid}
 details.blk[open] summary{background:var(--green-soft)}
 .blk-body{padding:.3rem 1rem 1rem}.blk-body .it{padding:.5rem 0;border-bottom:1px solid var(--rule)}
+.it>b{display:inline-block;min-width:4.6rem;color:var(--muted);font-weight:400;font-size:.88rem}
 .wkcard{margin-bottom:.4rem}.wkday{font-size:.78rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;margin:.7rem 0 .2rem}
 .wk{display:grid;width:100%;text-align:left;border:0;border-left:3px solid var(--gold);background:var(--gold-soft);border-radius:4px;padding:.4rem .7rem;margin-top:.3rem;cursor:pointer}
 .inrec{display:block;margin-top:.45rem;padding-top:.4rem;border-top:1px dashed var(--rule);font-size:.78rem;color:var(--muted)}
@@ -397,9 +398,9 @@ nav.tabs[hidden]{display:none}
     listEl.textContent="";
     if(!docs.length){listEl.appendChild(el("li","empty","Još nema akcija."));return;}
     if(!rows.length){listEl.appendChild(el("li","empty",{"aktivno":"Nema otvorenih akcija za ovaj filter.","završeno":"Nema završenih akcija za ovaj filter.","otvoreno":"Nema otvorenih akcija za ovaj filter.","u toku":"Nema akcija u toku za ovaj filter."}[sf]||"Nema akcija za ovaj filter."));return;}
-    rows.forEach(function(d){
+    rows.forEach(function(d,ri){
       var li=el("li","row"+(d.status==="završeno"?" is-done":""));
-      li.appendChild(el("div","nr",String(d.nr)));
+      li.appendChild(el("div","nr",String(ri+1)));
       var body=el("div");
       body.appendChild(el("p","what",d.akcija));
       var meta=el("div","meta");meta.appendChild(el("span","who",d.odgovoran||"—"));
@@ -680,9 +681,9 @@ nav.tabs[hidden]{display:none}
       var it=done.filter(function(d){var x=String(d.done_at).slice(0,10);return x>b.from&&(!b.to||x<=b.to);}).sort(function(a,c){return a.done_at<c.done_at?1:-1;});
       h+='<details class="blk"'+(i===0?" open":"")+'><summary><span><span class="t">'+dfmt(b.from).slice(0,-5)+' → '+(b.to?dfmt(b.to):nxtSj())+'</span><span class="m">'+(b.to?"":"tekući period · ")+it.length+' završenih akcija</span></span><span class="pill">'+it.length+'</span></summary><div class="blk-body">'+
         '<div class="links"><button data-s="'+b.s.id+'" data-t="dr">Dnevni red '+dfmt(b.from)+'</button><button data-s="'+b.s.id+'" data-t="zap">Zapisnik '+dfmt(b.from)+'</button></div>'+
-        (it.map(function(a){return '<div class="it"><b>'+a.nr+'.</b> '+esc(a.akcija)+'<div class="stamp">'+esc(a.odgovoran)+' · završeno '+dfmt(a.done_at)+'</div></div>';}).join("")||'<div class="stamp">Nema završenih akcija u ovom periodu.</div>')+'</div></details>';});
+        (it.map(function(a,ai){return '<div class="it"><b>'+dfmt(b.from).slice(0,-5)+' · '+(ai+1)+'</b> '+esc(a.akcija)+'<div class="stamp">'+esc(a.odgovoran)+' · završeno '+dfmt(a.done_at)+'</div></div>';}).join("")||'<div class="stamp">Nema završenih akcija u ovom periodu.</div>')+'</div></details>';});
     if(H.length){var pre=done.filter(function(d){return String(d.done_at).slice(0,10)<=H[H.length-1].datum;});
-      if(pre.length)h+='<details class="blk"><summary><span><span class="t">Prije '+dfmt(H[H.length-1].datum)+'</span><span class="m">'+pre.length+' završenih akcija</span></span><span class="pill">'+pre.length+'</span></summary><div class="blk-body">'+pre.sort(function(a,c){return a.done_at<c.done_at?1:-1;}).map(function(a){return '<div class="it"><b>'+a.nr+'.</b> '+esc(a.akcija)+'<div class="stamp">'+esc(a.odgovoran)+'</div></div>';}).join("")+'</div></details>';}
+      if(pre.length)h+='<details class="blk"><summary><span><span class="t">Prije '+dfmt(H[H.length-1].datum)+'</span><span class="m">'+pre.length+' završenih akcija</span></span><span class="pill">'+pre.length+'</span></summary><div class="blk-body">'+pre.sort(function(a,c){return a.done_at<c.done_at?1:-1;}).map(function(a,ai){return '<div class="it"><b>'+(ai+1)+'</b> '+esc(a.akcija)+'<div class="stamp">'+esc(a.odgovoran)+'</div></div>';}).join("")+'</div></details>';}
     $("v-arhiva").innerHTML=h||'<p class="empty">Arhiva je prazna.</p>';}
   $("v-arhiva").addEventListener("click",function(e){var b=e.target.closest("button[data-s]");if(!b)return;sjSel=b.getAttribute("data-s");sjTab=b.getAttribute("data-t");sjEdit=null;akForm=null;setView("sjednice");});
 
